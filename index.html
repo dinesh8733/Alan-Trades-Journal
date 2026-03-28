@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Alan Po3 — Trading Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0F0F0F;--card:#1C1C1C;--card2:#242424;
+    --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+    --text:#FFFFFF;--muted:rgba(255,255,255,0.45);--subtle:rgba(255,255,255,0.22);
+    --green:#00C896;--red:#FF4757;
+    --sidebar:190px;--sidebar-col:56px;
+    --font-display:'Syne',sans-serif;--font-mono:'DM Mono',monospace;
+  }
+  html,body,#root{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-mono);overflow:hidden}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px}
+  input,textarea,select{background:rgba(255,255,255,0.06);border:1px solid var(--border2);color:var(--text);font-family:var(--font-mono);font-size:13px;padding:9px 12px;border-radius:6px;width:100%;outline:none;transition:border-color .2s}
+  input:focus,textarea:focus,select:focus{border-color:rgba(255,255,255,0.4)}
+  select option{background:#1C1C1C}
+  button{cursor:pointer;font-family:var(--font-mono);font-size:13px;border:none;border-radius:6px;transition:opacity .15s,transform .1s}
+  button:active{transform:scale(0.97)}
+  .btn-primary{background:#fff;color:#000;padding:9px 18px;font-weight:500}
+  .btn-primary:hover{opacity:0.88}
+  .btn-ghost{background:rgba(255,255,255,0.08);color:#fff;padding:8px 14px;border:1px solid var(--border2)}
+  .btn-ghost:hover{background:rgba(255,255,255,0.13)}
+  .btn-danger{background:rgba(255,71,87,0.15);color:#FF4757;padding:7px 13px;border:1px solid rgba(255,71,87,0.3)}
+  .btn-danger:hover{background:rgba(255,71,87,0.25)}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;letter-spacing:.05em;text-transform:uppercase}
+  .field{margin-bottom:16px}
+  .tag-win{background:rgba(0,200,150,0.15);color:#00C896;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:500}
+  .tag-loss{background:rgba(255,71,87,0.15);color:#FF4757;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:500}
+  .tag-be{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:3px 9px;border-radius:4px;font-size:11px}
+  .pnl-pos{color:#00C896}
+  .pnl-neg{color:#FF4757}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px}
+  .panel-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:200;opacity:0;pointer-events:none;transition:opacity .3s}
+  .panel-overlay.open{opacity:1;pointer-events:all}
+  .side-panel{position:fixed;top:0;right:0;height:100vh;background:#141414;border-left:1px solid var(--border2);z-index:201;transform:translateX(100%);transition:transform .35s cubic-bezier(.22,.68,0,1.2);overflow-y:auto;display:flex;flex-direction:column}
+  .side-panel.open{transform:translateX(0)}
+  .panel-header{padding:24px 28px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#141414;z-index:1}
+  .panel-header h2{font-family:var(--font-display);font-size:18px;font-weight:700}
+  .panel-body{padding:24px 28px;flex:1}
+  .panel-footer{padding:16px 28px;border-top:1px solid var(--border);display:flex;gap:10px;position:sticky;bottom:0;background:#141414}
+  .close-btn{background:rgba(255,255,255,0.08);border:1px solid var(--border2);color:#fff;width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .section-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;margin-top:8px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback,useMemo}=React;
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+const Icon=({n,s=16})=>{
+  const icons={
+    dashboard:'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+    journal:'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM9 13h6v2H9zm0-4h3v2H9zm0 8h6v2H9z',
+    plan:'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    reflect:'M11.5 2C6.81 2 3 5.81 3 10.5S6.81 19 11.5 19h.5v3c4.86-2.34 8-7 8-11.5C20 5.81 16.19 2 11.5 2zm1 14.5h-2v-2h2v2zm0-4h-2c0-3.25 3-3 3-5 0-1.1-.9-2-2-2s-2 .9-2 2h-2c0-2.21 1.79-4 4-4s4 1.79 4 4c0 2.5-3 2.75-3 5z',
+    study:'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z',
+    goals:'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z',
+    system:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+    plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+    edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+    trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+    chevron_right:'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+    chevron_left:'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
+    chevron_down:'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
+    chevron_up:'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+    expand:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+    upload:'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
+    download:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+    close:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+    image:'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+    check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    eye:'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+    filter:'M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z',
+    menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  };
+  return <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor"><path d={icons[n]}/></svg>;
+};
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+const ls={
+  get:(k,d=[])=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const fmtPnl=(n)=>{const v=parseFloat(n)||0;return (v>=0?'+':'')+v.toFixed(2)};
+const pnlClass=(n)=>parseFloat(n)>=0?'pnl-pos':'pnl-neg';
+const today=()=>new Date().toISOString().slice(0,10);
+
+// ─── LIGHTBOX ─────────────────────────────────────────────────────────────────
+const Lightbox=({src,onClose})=>{
+  useEffect(()=>{
+    const h=e=>{if(e.key==='Escape')onClose()};
+    window.addEventListener('keydown',h);
+    return()=>window.removeEventListener('keydown',h);
+  },[onClose]);
+  if(!src)return null;
+  return <div onClick={onClose} style={{position:'fixed',inset:0,background:'#000',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',cursor:'zoom-out'}}>
+    <img src={src} style={{maxWidth:'95vw',maxHeight:'95vh',objectFit:'contain',borderRadius:4}} onClick={e=>e.stopPropagation()}/>
+    <button onClick={onClose} style={{position:'absolute',top:20,right:20,background:'rgba(255,255,255,0.1)',border:'1px solid rgba(255,255,255,0.2)',color:'#fff',width:40,height:40,borderRadius:8,fontSize:20,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="close"/></button>
+  </div>;
+};
+
+// ─── PANEL ────────────────────────────────────────────────────────────────────
+const Panel=({open,onClose,title,width=520,children,footer})=>(
+  <>
+    <div className={`panel-overlay${open?' open':''}`} onClick={onClose}/>
+    <div className={`side-panel${open?' open':''}`} style={{width}}>
+      <div className="panel-header">
+        <h2>{title}</h2>
+        <button className="close-btn" onClick={onClose}><Icon n="close" s={14}/></button>
+      </div>
+      <div className="panel-body">{children}</div>
+      {footer&&<div className="panel-footer">{footer}</div>}
+    </div>
+  </>
+);
+
+// ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
+const ImgUpload=({value,onChange,label='Screenshot'})=>{
+  const ref=useRef();
+  const handleFile=e=>{
+    const f=e.target.files[0];
+    if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>onChange(ev.target.result);
+    r.readAsDataURL(f);
+  };
+  return <div className="field">
+    <label>{label}</label>
+    {value?<div style={{position:'relative'}}>
+      <img src={value} style={{width:'100%',maxHeight:200,objectFit:'cover',borderRadius:8,cursor:'pointer',border:'1px solid var(--border2)'}} onClick={()=>ref.current&&ref.current._lightbox&&ref.current._lightbox(value)}/>
+      <button onClick={()=>onChange('')} style={{position:'absolute',top:6,right:6,background:'rgba(0,0,0,0.7)',border:'none',color:'#fff',borderRadius:4,width:24,height:24,fontSize:12,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="close" s={12}/></button>
+    </div>:<div onClick={()=>ref.current.click()} style={{border:'1px dashed var(--border2)',borderRadius:8,padding:'24px',textAlign:'center',cursor:'pointer',color:'var(--muted)',fontSize:12}}>
+      <Icon n="upload" s={20}/><div style={{marginTop:8}}>Click to upload</div>
+    </div>}
+    <input ref={ref} type="file" accept="image/*" onChange={handleFile} style={{display:'none'}}/>
+  </div>;
+};
+
+// ─── CHECKLIST FIELD ──────────────────────────────────────────────────────────
+const ChecklistField=({label,items,checked,onChange})=>{
+  const [open,setOpen]=useState(false);
+  const all=items.length>0&&items.every(i=>checked.includes(i));
+  return <div className="field">
+    <div onClick={()=>setOpen(!open)} style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',padding:'10px 14px',background:'rgba(255,255,255,0.05)',borderRadius:8,border:'1px solid var(--border2)'}}>
+      <Icon n={open?'chevron_up':'chevron_down'} s={14}/>
+      <span style={{fontSize:13,flex:1}}>{label}</span>
+      <span style={{fontSize:11,color:'var(--muted)'}}>{checked.length}/{items.length}</span>
+    </div>
+    {open&&<div style={{marginTop:4,padding:'12px 14px',background:'rgba(255,255,255,0.03)',borderRadius:8,border:'1px solid var(--border)'}}>
+      {items.length===0?<div style={{fontSize:12,color:'var(--muted)'}}>No criteria defined in System tab</div>:items.map(item=><label key={item} style={{display:'flex',alignItems:'center',gap:10,padding:'6px 0',cursor:'pointer',textTransform:'none',fontSize:13,letterSpacing:'normal',marginBottom:0,color:'#fff'}}>
+        <input type="checkbox" checked={checked.includes(item)} onChange={e=>{onChange(e.target.checked?[...checked,item]:checked.filter(x=>x!==item))}} style={{width:'auto',padding:0,border:'none',background:'none',accentColor:'#00C896'}}/>
+        {item}
+      </label>)}
+    </div>}
+  </div>;
+};
+
+// ─── MINI EQUITY CHART ────────────────────────────────────────────────────────
+const EquityChart=({trades})=>{
+  const canvasRef=useRef();
+  useEffect(()=>{
+    const canvas=canvasRef.current;
+    if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    if(trades.length===0){
+      ctx.fillStyle='rgba(255,255,255,0.1)';ctx.font='12px DM Mono';ctx.fillText('No trade data',W/2-40,H/2);return;
+    }
+    const sorted=[...trades].sort((a,b)=>a.date.localeCompare(b.date));
+    let cum=0;
+    const pts=sorted.map(t=>{cum+=parseFloat(t.pnl)||0;return cum});
+    const pts2=[0,...pts];
+    const minV=Math.min(...pts2),maxV=Math.max(...pts2);
+    const range=maxV-minV||1;
+    const pad=30;
+    const xStep=(W-pad*2)/(pts2.length-1);
+    const yScale=(H-pad*2)/range;
+    const points=pts2.map((v,i)=>({x:pad+i*xStep,y:H-pad-(v-minV)*yScale}));
+    // Grid lines
+    for(let i=0;i<=4;i++){
+      const y=pad+(H-pad*2)*(i/4);
+      ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+      const val=maxV-(range/4)*i;
+      ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='10px DM Mono';
+      ctx.fillText((val>=0?'+':'')+val.toFixed(0),2,y+4);
+    }
+    // Gradient fill
+    const grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'rgba(0,200,150,0.25)');
+    grad.addColorStop(1,'rgba(0,200,150,0)');
+    ctx.beginPath();
+    points.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+    ctx.lineTo(points[points.length-1].x,H-pad);
+    ctx.lineTo(points[0].x,H-pad);
+    ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    // Line
+    ctx.beginPath();
+    points.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle='#00C896';ctx.lineWidth=2;ctx.stroke();
+    // Dots
+    points.forEach((p,i)=>{
+      if(i===0||i===points.length-1){
+        ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fillStyle='#00C896';ctx.fill();
+      }
+    });
+  },[trades]);
+  return <canvas ref={canvasRef} width={900} height={200} style={{width:'100%',height:200}}/>;
+};
+
+// ─── CALENDAR HEATMAP ─────────────────────────────────────────────────────────
+const CalendarHeatmap=({trades,year})=>{
+  const byDay=useMemo(()=>{
+    const m={};
+    trades.forEach(t=>{
+      if(!t.date||!t.date.startsWith(year))return;
+      if(!m[t.date])m[t.date]={pnl:0,count:0};
+      m[t.date].pnl+=parseFloat(t.pnl)||0;
+      m[t.date].count++;
+    });
+    return m;
+  },[trades,year]);
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return <div style={{overflowX:'auto'}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:8,minWidth:900}}>
+      {months.map((mon,mi)=>{
+        const daysInMonth=new Date(parseInt(year),mi+1,0).getDate();
+        const firstDay=new Date(parseInt(year),mi,1).getDay();
+        const cells=[];
+        for(let d=0;d<firstDay;d++)cells.push(<div key={'e'+d} style={{width:16,height:16}}/>);
+        for(let d=1;d<=daysInMonth;d++){
+          const dateStr=`${year}-${String(mi+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const data=byDay[dateStr];
+          let bg='rgba(255,255,255,0.05)';
+          if(data){bg=data.pnl>=0?`rgba(0,200,150,${Math.min(0.9,0.25+Math.abs(data.pnl)/500)})`:`rgba(255,71,87,${Math.min(0.9,0.25+Math.abs(data.pnl)/500)})`;}
+          cells.push(<div key={d} title={data?`${dateStr}: ${fmtPnl(data.pnl)} (${data.count} trades)`:dateStr} style={{width:16,height:16,borderRadius:3,background:bg,cursor:data?'pointer':'default'}}/>);
+        }
+        return <div key={mon}>
+          <div style={{fontSize:10,color:'var(--muted)',marginBottom:6,textTransform:'uppercase',letterSpacing:'.06em'}}>{mon}</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(7,16px)',gap:2}}>{cells}</div>
+        </div>;
+      })}
+    </div>
+  </div>;
+};
+
+// ─── PIE CHART ────────────────────────────────────────────────────────────────
+const PieChart=({trades})=>{
+  const canvasRef=useRef();
+  const wins=trades.filter(t=>t.result==='Win').length;
+  const losses=trades.filter(t=>t.result==='Loss').length;
+  const be=trades.filter(t=>t.result==='BE').length;
+  useEffect(()=>{
+    const canvas=canvasRef.current;if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    const total=wins+losses+be;
+    if(total===0){ctx.fillStyle='rgba(255,255,255,0.1)';ctx.font='12px DM Mono';ctx.fillText('No data',W/2-25,H/2);return;}
+    const slices=[
+      {v:wins,c:'#00C896',l:'Wins'},
+      {v:losses,c:'#FF4757',l:'Losses'},
+      {v:be,c:'rgba(255,255,255,0.3)',l:'BE'},
+    ].filter(s=>s.v>0);
+    let angle=-Math.PI/2;
+    const cx=W/2,cy=H/2,r=Math.min(W,H)/2-20;
+    slices.forEach(s=>{
+      const sweep=(s.v/total)*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+sweep);ctx.closePath();
+      ctx.fillStyle=s.c;ctx.fill();
+      angle+=sweep;
+    });
+    ctx.beginPath();ctx.arc(cx,cy,r*0.55,0,Math.PI*2);ctx.fillStyle='#1C1C1C';ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 20px DM Mono';ctx.textAlign='center';
+    ctx.fillText(total,cx,cy+4);
+    ctx.font='10px DM Mono';ctx.fillStyle='rgba(255,255,255,0.4)';
+    ctx.fillText('trades',cx,cy+18);
+  },[wins,losses,be]);
+  return <div style={{display:'flex',alignItems:'center',gap:24}}>
+    <canvas ref={canvasRef} width={160} height={160} style={{flexShrink:0}}/>
+    <div>
+      {[{v:wins,c:'#00C896',l:'Wins'},{v:losses,c:'#FF4757',l:'Losses'},{v:be,c:'rgba(255,255,255,0.4)',l:'Break Even'}].map(s=><div key={s.l} style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+        <div style={{width:10,height:10,borderRadius:2,background:s.c,flexShrink:0}}/>
+        <span style={{fontSize:12,color:'var(--muted)'}}>{s.l}</span>
+        <span style={{fontSize:13,fontWeight:500,marginLeft:'auto',paddingLeft:20}}>{s.v}</span>
+      </div>)}
+    </div>
+  </div>;
+};
+
+// ─── PROGRESS BAR ────────────────────────────────────────────────────────────
+const ProgressBar=({pct,color='#00C896'})=><div style={{background:'rgba(255,255,255,0.08)',borderRadius:4,height:6,overflow:'hidden'}}>
+  <div style={{width:`${Math.min(100,pct)}%`,height:'100%',background:color,borderRadius:4,transition:'width .4s'}}/>
+</div>;
+
+// ─── STAT CARD ───────────────────────────────────────────────────────────────
+const StatCard=({label,value,sub,green,red})=><div className="card" style={{display:'flex',flexDirection:'column',gap:4}}>
+  <div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.07em'}}>{label}</div>
+  <div style={{fontSize:22,fontWeight:700,fontFamily:'var(--font-display)',color:green?'#00C896':red?'#FF4757':'#fff'}}>{value}</div>
+  {sub&&<div style={{fontSize:11,color:'var(--muted)'}}>{sub}</div>}
+</div>;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+const Dashboard=({trades,accountName,setAccountName})=>{
+  const [editName,setEditName]=useState(false);
+  const [nameVal,setNameVal]=useState(accountName);
+  const year=String(new Date().getFullYear());
+
+  const stats=useMemo(()=>{
+    if(!trades.length)return{netPnl:0,winPct:0,dailyWinPct:0,avgRR:0,pf:0,total:0,avgWin:0,avgLoss:0,bestTrade:0,streak:0};
+    const wins=trades.filter(t=>t.result==='Win');
+    const losses=trades.filter(t=>t.result==='Loss');
+    const netPnl=trades.reduce((s,t)=>s+(parseFloat(t.pnl)||0),0);
+    const winPct=trades.length?((wins.length/trades.length)*100):0;
+    const avgWin=wins.length?wins.reduce((s,t)=>s+(parseFloat(t.pnl)||0),0)/wins.length:0;
+    const avgLoss=losses.length?losses.reduce((s,t)=>s+(parseFloat(t.pnl)||0),0)/losses.length:0;
+    const bestTrade=Math.max(...trades.map(t=>parseFloat(t.pnl)||0));
+    const byDay={};
+    trades.forEach(t=>{byDay[t.date]=(byDay[t.date]||0)+(parseFloat(t.pnl)||0)});
+    const dayVals=Object.values(byDay);
+    const dayWins=dayVals.filter(v=>v>0).length;
+    const dailyWinPct=dayVals.length?((dayWins/dayVals.length)*100):0;
+    const grossWin=wins.reduce((s,t)=>s+(parseFloat(t.pnl)||0),0);
+    const grossLoss=Math.abs(losses.reduce((s,t)=>s+(parseFloat(t.pnl)||0),0));
+    const pf=grossLoss?grossWin/grossLoss:grossWin>0?Infinity:0;
+    const sorted=[...trades].sort((a,b)=>b.date.localeCompare(a.date));
+    let streak=0;
+    if(sorted.length){
+      const dir=sorted[0].result==='Win'?1:-1;
+      for(const t of sorted){if((t.result==='Win'?1:-1)===dir)streak++;else break;}
+      if(dir===-1)streak=-streak;
+    }
+    const rrs=trades.filter(t=>t.rr&&t.rr!=='').map(t=>parseFloat(t.rr)||0);
+    const avgRR=rrs.length?rrs.reduce((a,b)=>a+b,0)/rrs.length:0;
+    return{netPnl,winPct,dailyWinPct,avgRR,pf,total:trades.length,avgWin,avgLoss,bestTrade,streak};
+  },[trades]);
+
+  const models=useMemo(()=>{
+    const m={};
+    trades.forEach(t=>{
+      const k=t.model||'Unknown';
+      if(!m[k])m[k]={wins:0,losses:0,pnl:0,count:0};
+      m[k].count++;m[k].pnl+=parseFloat(t.pnl)||0;
+      if(t.result==='Win')m[k].wins++;else if(t.result==='Loss')m[k].losses++;
+    });
+    return Object.entries(m).map(([name,d])=>({name,...d,winPct:d.count?((d.wins/d.count)*100).toFixed(0):0}));
+  },[trades]);
+
+  return <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+      <div>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Dashboard</h1>
+        <div style={{color:'var(--muted)',fontSize:12,marginTop:2}}>{new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:10}}>
+        {editName?<><input value={nameVal} onChange={e=>setNameVal(e.target.value)} style={{width:160,padding:'6px 10px'}} autoFocus/><button className="btn-primary" style={{padding:'6px 12px'}} onClick={()=>{setAccountName(nameVal);setEditName(false)}}>Save</button></>
+        :<div onClick={()=>setEditName(true)} style={{cursor:'pointer',padding:'6px 14px',background:'rgba(255,255,255,0.07)',border:'1px solid var(--border2)',borderRadius:6,fontSize:13,display:'flex',alignItems:'center',gap:8}}>
+          <span>{accountName}</span><Icon n="edit" s={12}/>
+        </div>}
+      </div>
+    </div>
+
+    <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:12}}>
+      <StatCard label="Net P&L" value={`$${fmtPnl(stats.netPnl)}`} green={stats.netPnl>0} red={stats.netPnl<0}/>
+      <StatCard label="Trade Win%" value={`${stats.winPct.toFixed(1)}%`}/>
+      <StatCard label="Daily Win%" value={`${stats.dailyWinPct.toFixed(1)}%`}/>
+      <StatCard label="Avg R:R" value={stats.avgRR.toFixed(2)}/>
+      <StatCard label="Profit Factor" value={isFinite(stats.pf)?stats.pf.toFixed(2):'∞'}/>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:12,marginBottom:24}}>
+      <StatCard label="Total Trades" value={stats.total}/>
+      <StatCard label="Avg Win" value={`$${stats.avgWin.toFixed(2)}`} green/>
+      <StatCard label="Avg Loss" value={`$${Math.abs(stats.avgLoss).toFixed(2)}`} red/>
+      <StatCard label="Best Trade" value={`$${stats.bestTrade.toFixed(2)}`} green/>
+      <StatCard label="Current Streak" value={stats.streak>0?`+${stats.streak} W`:stats.streak<0?`${stats.streak} L`:'—'} green={stats.streak>0} red={stats.streak<0}/>
+    </div>
+
+    <div className="card" style={{marginBottom:20}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
+        <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:600}}>Equity Curve</div>
+      </div>
+      <EquityChart trades={trades}/>
+    </div>
+
+    <div className="card" style={{marginBottom:20}}>
+      <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:600,marginBottom:16}}>{year} Calendar Heatmap</div>
+      <CalendarHeatmap trades={trades} year={year}/>
+      <div style={{display:'flex',gap:16,marginTop:12}}>
+        <div style={{display:'flex',alignItems:'center',gap:6}}><div style={{width:12,height:12,borderRadius:2,background:'rgba(0,200,150,0.6)'}}/><span style={{fontSize:11,color:'var(--muted)'}}>Profit day</span></div>
+        <div style={{display:'flex',alignItems:'center',gap:6}}><div style={{width:12,height:12,borderRadius:2,background:'rgba(255,71,87,0.6)'}}/><span style={{fontSize:11,color:'var(--muted)'}}>Loss day</span></div>
+        <div style={{display:'flex',alignItems:'center',gap:6}}><div style={{width:12,height:12,borderRadius:2,background:'rgba(255,255,255,0.05)'}}/><span style={{fontSize:11,color:'var(--muted)'}}>No trades</span></div>
+      </div>
+    </div>
+
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:20}}>
+      <div className="card">
+        <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:600,marginBottom:16}}>Trade Breakdown</div>
+        <PieChart trades={trades}/>
+      </div>
+      <div className="card">
+        <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:600,marginBottom:16}}>Account Summary</div>
+        {[['Account Name',accountName],['Total P&L',`$${fmtPnl(stats.netPnl)}`],['Total Trades',stats.total],['Win Rate',`${stats.winPct.toFixed(1)}%`],['Profit Factor',isFinite(stats.pf)?stats.pf.toFixed(2):'∞'],['Best Trade',`$${stats.bestTrade.toFixed(2)}`]].map(([k,v])=><div key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 0',borderBottom:'1px solid var(--border)'}}>
+          <span style={{fontSize:12,color:'var(--muted)'}}>{k}</span>
+          <span style={{fontSize:13,fontWeight:500}}>{v}</span>
+        </div>)}
+      </div>
+    </div>
+
+    {models.length>0&&<div className="card">
+      <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:600,marginBottom:16}}>Model Performance</div>
+      <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
+        <thead>
+          <tr style={{borderBottom:'1px solid var(--border)'}}>
+            {['Model','Trades','Win%','Wins','Losses','Total P&L'].map(h=><th key={h} style={{textAlign:'left',padding:'8px 12px',color:'var(--muted)',fontSize:11,fontWeight:400,textTransform:'uppercase',letterSpacing:'.05em'}}>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {models.map(m=><tr key={m.name} style={{borderBottom:'1px solid var(--border)'}}>
+            <td style={{padding:'10px 12px'}}>{m.name}</td>
+            <td style={{padding:'10px 12px'}}>{m.count}</td>
+            <td style={{padding:'10px 12px'}}>{m.winPct}%</td>
+            <td style={{padding:'10px 12px',color:'#00C896'}}>{m.wins}</td>
+            <td style={{padding:'10px 12px',color:'#FF4757'}}>{m.losses}</td>
+            <td style={{padding:'10px 12px'}} className={pnlClass(m.pnl)}>${fmtPnl(m.pnl)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>}
+  </div>;
+};
+
+// ─── PRE-MARKET PLAN ──────────────────────────────────────────────────────────
+const PreMarketPlan=({plans,setPlans})=>{
+  const [panel,setPanel]=useState(false);
+  const [form,setForm]=useState({id:'',date:today(),bias:'Neutral',events:'',targets:'',plan:'',notes:'',chartDaily:'',chartIntraday:''});
+  const [expanded,setExpanded]=useState({});
+  const [lb,setLb]=useState(null);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const open=(p=null)=>{setForm(p?{...p}:{id:'',date:today(),bias:'Neutral',events:'',targets:'',plan:'',notes:'',chartDaily:'',chartIntraday:''});setPanel(true)};
+  const save=()=>{
+    if(!form.date)return;
+    if(form.id){setPlans(ps=>ps.map(p=>p.id===form.id?form:p));}
+    else{setPlans(ps=>[{...form,id:uid()},...ps]);}
+    setPanel(false);
+  };
+  const del=(id)=>setPlans(ps=>ps.filter(p=>p.id!==id));
+  const sorted=[...plans].sort((a,b)=>b.date.localeCompare(a.date));
+  return <>
+    <Lightbox src={lb} onClose={()=>setLb(null)}/>
+    <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Pre-Market Plan</h1>
+        <button className="btn-primary" onClick={()=>open()}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={14}/>New Plan</span></button>
+      </div>
+      {sorted.length===0?<div className="card" style={{textAlign:'center',padding:60,color:'var(--muted)'}}>No plans yet. Create your first pre-market plan.</div>:sorted.map(p=><div key={p.id} className="card" style={{marginBottom:12}}>
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <button onClick={()=>setExpanded(e=>({...e,[p.id]:!e[p.id]}))} style={{background:'none',color:'var(--muted)',padding:4}}><Icon n={expanded[p.id]?'chevron_up':'chevron_down'} s={14}/></button>
+          <div style={{flex:1}}>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              <span style={{fontFamily:'var(--font-display)',fontWeight:600}}>{p.date}</span>
+              <span style={{fontSize:11,padding:'2px 8px',borderRadius:4,background:p.bias==='Bullish'?'rgba(0,200,150,0.15)':p.bias==='Bearish'?'rgba(255,71,87,0.15)':'rgba(255,255,255,0.1)',color:p.bias==='Bullish'?'#00C896':p.bias==='Bearish'?'#FF4757':'rgba(255,255,255,0.6)'}}>{p.bias}</span>
+              {p.targets&&<span style={{fontSize:12,color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:300}}>Targets: {p.targets}</span>}
+            </div>
+          </div>
+          <button className="btn-ghost" style={{padding:'6px 12px',fontSize:12}} onClick={()=>open(p)}><Icon n="edit" s={12}/></button>
+          <button className="btn-danger" style={{padding:'6px 12px',fontSize:12}} onClick={()=>del(p.id)}><Icon n="trash" s={12}/></button>
+        </div>
+        {expanded[p.id]&&<div style={{marginTop:16,paddingTop:16,borderTop:'1px solid var(--border)'}}>
+          <div className="grid-2" style={{marginBottom:12}}>
+            {p.events&&<div><div style={{fontSize:11,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Economic Events</div><div style={{fontSize:13,lineHeight:1.6}}>{p.events}</div></div>}
+            {p.targets&&<div><div style={{fontSize:11,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Targets</div><div style={{fontSize:13,lineHeight:1.6}}>{p.targets}</div></div>}
+          </div>
+          {p.plan&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Game Plan</div><div style={{fontSize:13,lineHeight:1.7,whiteSpace:'pre-wrap'}}>{p.plan}</div></div>}
+          {p.notes&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Notes</div><div style={{fontSize:13,lineHeight:1.7,whiteSpace:'pre-wrap'}}>{p.notes}</div></div>}
+          <div className="grid-2">
+            {p.chartDaily&&<div><div style={{fontSize:11,color:'var(--muted)',marginBottom:6,textTransform:'uppercase',letterSpacing:'.05em'}}>Daily Chart</div><img src={p.chartDaily} onClick={()=>setLb(p.chartDaily)} style={{width:'100%',borderRadius:8,cursor:'zoom-in',border:'1px solid var(--border2)',maxHeight:200,objectFit:'cover'}}/></div>}
+            {p.chartIntraday&&<div><div style={{fontSize:11,color:'var(--muted)',marginBottom:6,textTransform:'uppercase',letterSpacing:'.05em'}}>Intraday Chart</div><img src={p.chartIntraday} onClick={()=>setLb(p.chartIntraday)} style={{width:'100%',borderRadius:8,cursor:'zoom-in',border:'1px solid var(--border2)',maxHeight:200,objectFit:'cover'}}/></div>}
+          </div>
+        </div>}
+      </div>)}
+    </div>
+    <Panel open={panel} onClose={()=>setPanel(false)} title={form.id?'Edit Plan':'New Pre-Market Plan'}
+      footer={<><button className="btn-primary" onClick={save}>Save Plan</button><button className="btn-ghost" onClick={()=>setPanel(false)}>Cancel</button></>}>
+      <div className="grid-2">
+        <div className="field"><label>Date</label><input type="date" value={form.date} onChange={e=>set('date',e.target.value)}/></div>
+        <div className="field"><label>Bias</label><select value={form.bias} onChange={e=>set('bias',e.target.value)}><option>Bullish</option><option>Bearish</option><option>Neutral</option></select></div>
+      </div>
+      <div className="field"><label>Economic Calendar Events</label><textarea rows={2} value={form.events} onChange={e=>set('events',e.target.value)} placeholder="CPI, FOMC, NFP..."/></div>
+      <div className="field"><label>Targets</label><input value={form.targets} onChange={e=>set('targets',e.target.value)} placeholder="Key levels, zones..."/></div>
+      <div className="field"><label>Game Plan</label><textarea rows={4} value={form.plan} onChange={e=>set('plan',e.target.value)} placeholder="Describe your trading plan for the day..."/></div>
+      <div className="field"><label>Additional Notes</label><textarea rows={3} value={form.notes} onChange={e=>set('notes',e.target.value)}/></div>
+      <ImgUpload label="Daily Chart Screenshot" value={form.chartDaily} onChange={v=>set('chartDaily',v)}/>
+      <ImgUpload label="Intraday Chart Screenshot" value={form.chartIntraday} onChange={v=>set('chartIntraday',v)}/>
+    </Panel>
+  </>;
+};
+
+// ─── TRADING JOURNAL ──────────────────────────────────────────────────────────
+const TradingJournal=({trades,setTrades,plans,system})=>{
+  const blank={id:'',date:today(),entryTime:'',exitTime:'',instrument:'MNQ',model:'',protocol:'LRLRC',entry:'',exit:'',contracts:'1',pnl:'',commission:'',result:'Win',planId:'',rating:'7',riskChecked:[],tradeChecked:[],confluences:'',management:'',notes:'',screenshot:'',rr:''};
+  const [panel,setPanel]=useState(false);
+  const [form,setForm]=useState({...blank});
+  const [expanded,setExpanded]=useState({});
+  const [lb,setLb]=useState(null);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const open=(t=null)=>{setForm(t?{...t}:{...blank});setPanel(true)};
+  const save=()=>{
+    if(!form.date||!form.instrument)return;
+    if(form.id){setTrades(ts=>ts.map(t=>t.id===form.id?form:t));}
+    else{setTrades(ts=>[{...form,id:uid()},...ts]);}
+    setPanel(false);
+  };
+  const del=(id)=>setTrades(ts=>ts.filter(t=>t.id!==id));
+  const sorted=[...trades].sort((a,b)=>b.date.localeCompare(a.date)||b.entryTime.localeCompare(a.entryTime));
+  const linkedPlan=plans.find(p=>p.id===form.planId);
+  // derive string arrays from advanced system objects (handles both old string[] and new object[])
+  const modelNames=useMemo(()=>{
+    const ms=system.models||[];
+    return ms.map(m=>typeof m==='string'?m:m.name).filter(n=>n&&(typeof (system.models[0])==='string'||((system.models.find(m=>m.name===n)||{}).active!==false)));
+  },[system.models]);
+  const riskItems=useMemo(()=>{
+    const rs=system.riskCriteria||[];
+    return rs.map(r=>typeof r==='string'?r:r.text).filter(t=>t&&(typeof (system.riskCriteria[0])==='string'||((system.riskCriteria.find(r=>r.text===t)||{}).active!==false)));
+  },[system.riskCriteria]);
+  const tradeItems=useMemo(()=>{
+    const ts=system.tradeCriteria||[];
+    return ts.map(t=>typeof t==='string'?t:t.text).filter(t=>t&&(typeof (system.tradeCriteria[0])==='string'||((system.tradeCriteria.find(i=>i.text===t)||{}).active!==false)));
+  },[system.tradeCriteria]);
+  return <>
+    <Lightbox src={lb} onClose={()=>setLb(null)}/>
+    <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Trading Journal</h1>
+        <button className="btn-primary" onClick={()=>open()}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={14}/>Log Trade</span></button>
+      </div>
+      {sorted.length===0?<div className="card" style={{textAlign:'center',padding:60,color:'var(--muted)'}}>No trades logged yet. Log your first trade.</div>:sorted.map(t=><div key={t.id} className="card" style={{marginBottom:10}}>
+        <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <button onClick={()=>setExpanded(e=>({...e,[t.id]:!e[t.id]}))} style={{background:'none',color:'var(--muted)',padding:4}}><Icon n={expanded[t.id]?'chevron_up':'chevron_down'} s={14}/></button>
+          <div style={{flex:1,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+            <span style={{fontSize:13,color:'var(--muted)'}}>{t.date}</span>
+            <span style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:15}}>{t.instrument}</span>
+            {t.model&&<span style={{fontSize:11,padding:'2px 8px',border:'1px solid var(--border2)',borderRadius:4,color:'var(--muted)'}}>{t.model}</span>}
+            {t.protocol&&<span style={{fontSize:11,padding:'2px 8px',border:'1px solid var(--border2)',borderRadius:4,color:'var(--muted)'}}>{t.protocol}</span>}
+            <span className={t.result==='Win'?'tag-win':t.result==='Loss'?'tag-loss':'tag-be'}>{t.result}</span>
+            <span className={pnlClass(t.pnl)} style={{fontWeight:600}}>${fmtPnl(t.pnl)}</span>
+            {t.rating&&<span style={{fontSize:11,color:'var(--muted)'}}>★ {t.rating}/10</span>}
+          </div>
+          <button className="btn-ghost" style={{padding:'5px 10px',fontSize:12}} onClick={()=>open(t)}><Icon n="edit" s={12}/></button>
+          <button className="btn-danger" style={{padding:'5px 10px',fontSize:12}} onClick={()=>del(t.id)}><Icon n="trash" s={12}/></button>
+        </div>
+        {expanded[t.id]&&<div style={{marginTop:16,paddingTop:16,borderTop:'1px solid var(--border)'}}>
+          <div className="grid-3" style={{marginBottom:12}}>
+            <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Entry</div><div style={{fontSize:13}}>{t.entry} @ {t.entryTime}</div></div>
+            <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Exit</div><div style={{fontSize:13}}>{t.exit} @ {t.exitTime}</div></div>
+            <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Contracts</div><div style={{fontSize:13}}>{t.contracts}</div></div>
+            <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Commission</div><div style={{fontSize:13}}>${t.commission||'0'}</div></div>
+            <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>R:R</div><div style={{fontSize:13}}>{t.rr||'—'}</div></div>
+          </div>
+          {t.confluences&&<div style={{marginBottom:10}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Confluences</div><div style={{fontSize:13,lineHeight:1.6}}>{t.confluences}</div></div>}
+          {t.management&&<div style={{marginBottom:10}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Trade Management</div><div style={{fontSize:13,lineHeight:1.6}}>{t.management}</div></div>}
+          {t.notes&&<div style={{marginBottom:10}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:3,textTransform:'uppercase',letterSpacing:'.05em'}}>Notes</div><div style={{fontSize:13,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{t.notes}</div></div>}
+          {t.screenshot&&<img src={t.screenshot} onClick={()=>setLb(t.screenshot)} style={{width:'100%',maxHeight:220,objectFit:'cover',borderRadius:8,cursor:'zoom-in',border:'1px solid var(--border2)',marginTop:8}}/>}
+        </div>}
+      </div>)}
+    </div>
+    <Panel open={panel} onClose={()=>setPanel(false)} title={form.id?'Edit Trade':'Log Trade'} width={1000}
+      footer={<><button className="btn-primary" onClick={save}>Save Trade</button><button className="btn-ghost" onClick={()=>setPanel(false)}>Cancel</button></>}>
+      <div className="grid-3">
+        <div className="field"><label>Date</label><input type="date" value={form.date} onChange={e=>set('date',e.target.value)}/></div>
+        <div className="field"><label>Entry Time</label><input type="time" value={form.entryTime} onChange={e=>set('entryTime',e.target.value)}/></div>
+        <div className="field"><label>Exit Time</label><input type="time" value={form.exitTime} onChange={e=>set('exitTime',e.target.value)}/></div>
+      </div>
+      <div className="grid-3">
+        <div className="field"><label>Instrument</label><select value={form.instrument} onChange={e=>set('instrument',e.target.value)}>{['MNQ','MES','MYM','MGC','NQ','ES','YM','GC'].map(i=><option key={i}>{i}</option>)}</select></div>
+        <div className="field"><label>Model</label><select value={form.model} onChange={e=>set('model',e.target.value)}><option value="">-- Select --</option>{modelNames.map(m=><option key={m}>{m}</option>)}</select></div>
+        <div className="field"><label>Protocol</label><select value={form.protocol} onChange={e=>set('protocol',e.target.value)}><option>LRLRC</option><option>HRLRC</option></select></div>
+      </div>
+      <div className="grid-3">
+        <div className="field"><label>Entry Price</label><input type="number" step="0.01" value={form.entry} onChange={e=>set('entry',e.target.value)}/></div>
+        <div className="field"><label>Exit Price</label><input type="number" step="0.01" value={form.exit} onChange={e=>set('exit',e.target.value)}/></div>
+        <div className="field"><label>Contracts</label><input type="number" min="1" value={form.contracts} onChange={e=>set('contracts',e.target.value)}/></div>
+      </div>
+      <div className="grid-3">
+        <div className="field"><label>Net P&L ($)</label><input type="number" step="0.01" value={form.pnl} onChange={e=>set('pnl',e.target.value)}/></div>
+        <div className="field"><label>Commission ($)</label><input type="number" step="0.01" value={form.commission} onChange={e=>set('commission',e.target.value)}/></div>
+        <div className="field"><label>R:R</label><input type="number" step="0.1" value={form.rr} onChange={e=>set('rr',e.target.value)} placeholder="e.g. 2.5"/></div>
+      </div>
+      <div className="grid-2">
+        <div className="field"><label>Result</label><select value={form.result} onChange={e=>set('result',e.target.value)}><option>Win</option><option>Loss</option><option>BE</option></select></div>
+        <div className="field"><label>Performance Rating (1-10)</label><input type="number" min="1" max="10" value={form.rating} onChange={e=>set('rating',e.target.value)}/></div>
+      </div>
+      <div className="field"><label>Link Pre-Market Plan</label>
+        <select value={form.planId} onChange={e=>set('planId',e.target.value)}>
+          <option value="">-- None --</option>
+          {[...plans].sort((a,b)=>b.date.localeCompare(a.date)).map(p=><option key={p.id} value={p.id}>{p.date} — {p.bias}</option>)}
+        </select>
+      </div>
+      <ChecklistField label="Risk Management Checklist" items={riskItems} checked={form.riskChecked} onChange={v=>set('riskChecked',v)}/>
+      <ChecklistField label="Trade Checklist" items={tradeItems} checked={form.tradeChecked} onChange={v=>set('tradeChecked',v)}/>
+      <div className="field"><label>Confluences</label><textarea rows={3} value={form.confluences} onChange={e=>set('confluences',e.target.value)} placeholder="HTF bias, liquidity, PD array, fair value gap..."/></div>
+      <div className="field"><label>Trade Management</label><textarea rows={3} value={form.management} onChange={e=>set('management',e.target.value)} placeholder="How did you manage the trade?"/></div>
+      <div className="field"><label>Trade Notes</label><textarea rows={3} value={form.notes} onChange={e=>set('notes',e.target.value)}/></div>
+      <ImgUpload label="Execution Screenshot" value={form.screenshot} onChange={v=>set('screenshot',v)}/>
+    </Panel>
+  </>;
+};
+
+// ─── REFLECTIONS ─────────────────────────────────────────────────────────────
+const Reflections=({reflections,setReflections})=>{
+  const blank={id:'',period:'Daily',date:today(),rating:'7',title:'',reflection:'',wentWell:'',lessons:'',improvements:''};
+  const [panel,setPanel]=useState(false);
+  const [form,setForm]=useState({...blank});
+  const [filter,setFilter]=useState('All');
+  const [expanded,setExpanded]=useState({});
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const open=(r=null)=>{setForm(r?{...r}:{...blank});setPanel(true)};
+  const save=()=>{
+    if(!form.date)return;
+    if(form.id){setReflections(rs=>rs.map(r=>r.id===form.id?form:r));}
+    else{setReflections(rs=>[{...form,id:uid()},...rs]);}
+    setPanel(false);
+  };
+  const del=(id)=>setReflections(rs=>rs.filter(r=>r.id!==id));
+  const periods=['Daily','Weekly','Monthly','Quarterly'];
+  const filtered=reflections.filter(r=>filter==='All'||r.period===filter).sort((a,b)=>b.date.localeCompare(a.date));
+  const pStats=p=>{const rs=reflections.filter(r=>r.period===p);return{count:rs.length,avgRating:rs.length?(rs.reduce((s,r)=>s+(parseInt(r.rating)||0),0)/rs.length).toFixed(1):'—'}};
+  return <>
+    <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Reflections</h1>
+        <button className="btn-primary" onClick={()=>open()}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={14}/>New Reflection</span></button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12,marginBottom:24}}>
+        {periods.map(p=>{const s=pStats(p);return<div key={p} className="card">
+          <div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.07em',marginBottom:8}}>{p}</div>
+          <div style={{fontSize:22,fontWeight:700,fontFamily:'var(--font-display)'}}>{s.count}</div>
+          <div style={{fontSize:11,color:'var(--muted)'}}>Avg rating: {s.avgRating}</div>
+        </div>;})}
+      </div>
+      <div style={{display:'flex',gap:8,marginBottom:20}}>
+        {['All',...periods].map(p=><button key={p} onClick={()=>setFilter(p)} style={{padding:'7px 16px',borderRadius:6,border:'1px solid',borderColor:filter===p?'rgba(255,255,255,0.4)':'var(--border2)',background:filter===p?'rgba(255,255,255,0.1)':'transparent',color:'#fff',fontSize:12}}>{p}</button>)}
+      </div>
+      {filtered.length===0?<div className="card" style={{textAlign:'center',padding:40,color:'var(--muted)'}}>No reflections yet.</div>:filtered.map(r=><div key={r.id} className="card" style={{marginBottom:10}}>
+        <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <button onClick={()=>setExpanded(e=>({...e,[r.id]:!e[r.id]}))} style={{background:'none',color:'var(--muted)',padding:4}}><Icon n={expanded[r.id]?'chevron_up':'chevron_down'} s={14}/></button>
+          <div style={{flex:1}}>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              <span style={{fontSize:11,padding:'2px 8px',border:'1px solid var(--border2)',borderRadius:4,color:'var(--muted)'}}>{r.period}</span>
+              <span style={{fontSize:12,color:'var(--muted)'}}>{r.date}</span>
+              <span style={{fontFamily:'var(--font-display)',fontWeight:600,fontSize:14}}>{r.title}</span>
+              <span style={{marginLeft:'auto',fontSize:11,color:'var(--muted)'}}>★ {r.rating}/10</span>
+            </div>
+          </div>
+          <button className="btn-ghost" style={{padding:'5px 10px',fontSize:12}} onClick={()=>open(r)}><Icon n="edit" s={12}/></button>
+          <button className="btn-danger" style={{padding:'5px 10px',fontSize:12}} onClick={()=>del(r.id)}><Icon n="trash" s={12}/></button>
+        </div>
+        {expanded[r.id]&&<div style={{marginTop:16,paddingTop:16,borderTop:'1px solid var(--border)'}}>
+          {r.reflection&&<div style={{marginBottom:12}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Reflection</div><div style={{fontSize:13,lineHeight:1.7,whiteSpace:'pre-wrap'}}>{r.reflection}</div></div>}
+          <div className="grid-3">
+            {r.wentWell&&<div><div style={{fontSize:10,color:'#00C896',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>What Went Well</div><div style={{fontSize:13,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{r.wentWell}</div></div>}
+            {r.lessons&&<div><div style={{fontSize:10,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Lessons Learned</div><div style={{fontSize:13,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{r.lessons}</div></div>}
+            {r.improvements&&<div><div style={{fontSize:10,color:'#FF4757',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Areas for Improvement</div><div style={{fontSize:13,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{r.improvements}</div></div>}
+          </div>
+        </div>}
+      </div>)}
+    </div>
+    <Panel open={panel} onClose={()=>setPanel(false)} title={form.id?'Edit Reflection':'New Reflection'}
+      footer={<><button className="btn-primary" onClick={save}>Save</button><button className="btn-ghost" onClick={()=>setPanel(false)}>Cancel</button></>}>
+      <div className="grid-2">
+        <div className="field"><label>Period</label><select value={form.period} onChange={e=>set('period',e.target.value)}><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option></select></div>
+        <div className="field"><label>Date</label><input type="date" value={form.date} onChange={e=>set('date',e.target.value)}/></div>
+      </div>
+      <div className="grid-2">
+        <div className="field"><label>Title</label><input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Reflection title..."/></div>
+        <div className="field"><label>Rating (1-10)</label><input type="number" min="1" max="10" value={form.rating} onChange={e=>set('rating',e.target.value)}/></div>
+      </div>
+      <div className="field"><label>Reflection</label><textarea rows={5} value={form.reflection} onChange={e=>set('reflection',e.target.value)} placeholder="General thoughts on this period..."/></div>
+      <div className="field"><label>What Went Well</label><textarea rows={3} value={form.wentWell} onChange={e=>set('wentWell',e.target.value)}/></div>
+      <div className="field"><label>Lessons Learned</label><textarea rows={3} value={form.lessons} onChange={e=>set('lessons',e.target.value)}/></div>
+      <div className="field"><label>Areas for Improvement</label><textarea rows={3} value={form.improvements} onChange={e=>set('improvements',e.target.value)}/></div>
+    </Panel>
+  </>;
+};
+
+// ─── STUDY ───────────────────────────────────────────────────────────────────
+const Study=({entries,setEntries})=>{
+  const blank={id:'',date:today(),session:'Daily',type:'Daily',title:'',description:'',screenshot:''};
+  const [panel,setPanel]=useState(false);
+  const [form,setForm]=useState({...blank});
+  const [filter,setFilter]=useState('All');
+  const [lb,setLb]=useState(null);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const open=(e=null)=>{setForm(e?{...e}:{...blank});setPanel(true)};
+  const save=()=>{
+    if(!form.date||!form.title)return;
+    if(form.id){setEntries(es=>es.map(e=>e.id===form.id?form:e));}
+    else{setEntries(es=>[{...form,id:uid()},...es]);}
+    setPanel(false);
+  };
+  const del=(id)=>setEntries(es=>es.filter(e=>e.id!==id));
+  const sessions=['All','Daily','Weekly','Monthly','Asia','London','NYAM','NY Lunch','NYPM'];
+  const filtered=entries.filter(e=>filter==='All'||e.session===filter||e.type===filter).sort((a,b)=>b.date.localeCompare(a.date));
+  return <>
+    <Lightbox src={lb} onClose={()=>setLb(null)}/>
+    <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Study</h1>
+        <button className="btn-primary" onClick={()=>open()}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={14}/>New Entry</span></button>
+      </div>
+      <div style={{display:'flex',gap:8,marginBottom:20,flexWrap:'wrap'}}>
+        {sessions.map(s=><button key={s} onClick={()=>setFilter(s)} style={{padding:'7px 14px',borderRadius:6,border:'1px solid',borderColor:filter===s?'rgba(255,255,255,0.4)':'var(--border2)',background:filter===s?'rgba(255,255,255,0.1)':'transparent',color:'#fff',fontSize:12}}>{s}</button>)}
+      </div>
+      {filtered.length===0?<div className="card" style={{textAlign:'center',padding:40,color:'var(--muted)'}}>No study entries yet.</div>:filtered.map(e=><div key={e.id} className="card" style={{marginBottom:12,display:'grid',gridTemplateColumns:e.screenshot?'1fr 200px':'1fr',gap:16}}>
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+            <span style={{fontSize:11,padding:'2px 8px',border:'1px solid var(--border2)',borderRadius:4,color:'var(--muted)'}}>{e.session}</span>
+            <span style={{fontSize:12,color:'var(--muted)'}}>{e.date}</span>
+            <div style={{marginLeft:'auto',display:'flex',gap:8}}>
+              <button className="btn-ghost" style={{padding:'5px 10px',fontSize:12}} onClick={()=>open(e)}><Icon n="edit" s={12}/></button>
+              <button className="btn-danger" style={{padding:'5px 10px',fontSize:12}} onClick={()=>del(e.id)}><Icon n="trash" s={12}/></button>
+            </div>
+          </div>
+          <div style={{fontFamily:'var(--font-display)',fontWeight:600,fontSize:16,marginBottom:8}}>{e.title}</div>
+          <div style={{fontSize:13,lineHeight:1.7,color:'rgba(255,255,255,0.8)',whiteSpace:'pre-wrap'}}>{e.description}</div>
+        </div>
+        {e.screenshot&&<img src={e.screenshot} onClick={()=>setLb(e.screenshot)} style={{width:'100%',height:160,objectFit:'cover',borderRadius:8,cursor:'zoom-in',border:'1px solid var(--border2)'}}/>}
+      </div>)}
+    </div>
+    <Panel open={panel} onClose={()=>setPanel(false)} title={form.id?'Edit Entry':'New Study Entry'} width={720}
+      footer={<><button className="btn-primary" onClick={save}>Save Entry</button><button className="btn-ghost" onClick={()=>setPanel(false)}>Cancel</button></>}>
+      <div className="grid-2">
+        <div className="field"><label>Date</label><input type="date" value={form.date} onChange={e=>set('date',e.target.value)}/></div>
+        <div className="field"><label>Session / Type</label><select value={form.session} onChange={e=>set('session',e.target.value)}><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Asia</option><option>London</option><option>NYAM</option><option>NY Lunch</option><option>NYPM</option></select></div>
+      </div>
+      <div className="field"><label>Title</label><input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="What did you study?"/></div>
+      <div className="field"><label>Description</label><textarea rows={8} value={form.description} onChange={e=>set('description',e.target.value)} placeholder="Detailed notes, observations, key takeaways..."/></div>
+      <ImgUpload label="Chart Screenshot" value={form.screenshot} onChange={v=>set('screenshot',v)}/>
+    </Panel>
+  </>;
+};
+
+// ─── GOALS ───────────────────────────────────────────────────────────────────
+const Goals=({goals,setGoals})=>{
+  const blank={id:'',title:'',period:'Monthly',targetDate:'',description:'',metrics:'',progress:0,items:[],completed:false};
+  const [panel,setPanel]=useState(false);
+  const [form,setForm]=useState({...blank});
+  const [filterPeriod,setFilterPeriod]=useState('All');
+  const [filterStatus,setFilterStatus]=useState('All');
+  const [newItem,setNewItem]=useState('');
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const open=(g=null)=>{setForm(g?{...g,items:g.items||[]}:{...blank,items:[]});setPanel(true)};
+  const save=()=>{
+    if(!form.title)return;
+    if(form.id){setGoals(gs=>gs.map(g=>g.id===form.id?form:g));}
+    else{setGoals(gs=>[{...form,id:uid()},...gs]);}
+    setPanel(false);
+  };
+  const del=(id)=>setGoals(gs=>gs.filter(g=>g.id!==id));
+  const toggle=(id)=>setGoals(gs=>gs.map(g=>g.id===id?{...g,completed:!g.completed}:g));
+  const toggleItem=(gid,item)=>setGoals(gs=>gs.map(g=>g.id===gid?{...g,items:g.items.map(i=>i.text===item.text?{...i,done:!i.done}:i)}:g));
+  const periods=['Daily','Weekly','Monthly','Quarterly','Annual'];
+  const filtered=goals.filter(g=>(filterPeriod==='All'||g.period===filterPeriod)&&(filterStatus==='All'||(filterStatus==='Active'&&!g.completed)||(filterStatus==='Completed'&&g.completed)));
+  return <>
+    <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>Goals</h1>
+        <button className="btn-primary" onClick={()=>open()}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={14}/>New Goal</span></button>
+      </div>
+      <div style={{display:'flex',gap:12,marginBottom:20,flexWrap:'wrap',alignItems:'center'}}>
+        <div style={{display:'flex',gap:6}}>
+          {['All',...periods].map(p=><button key={p} onClick={()=>setFilterPeriod(p)} style={{padding:'6px 12px',borderRadius:6,border:'1px solid',borderColor:filterPeriod===p?'rgba(255,255,255,0.4)':'var(--border2)',background:filterPeriod===p?'rgba(255,255,255,0.1)':'transparent',color:'#fff',fontSize:11}}>{p}</button>)}
+        </div>
+        <div style={{width:1,height:24,background:'var(--border)'}}/>
+        {['All','Active','Completed'].map(s=><button key={s} onClick={()=>setFilterStatus(s)} style={{padding:'6px 12px',borderRadius:6,border:'1px solid',borderColor:filterStatus===s?'rgba(255,255,255,0.4)':'var(--border2)',background:filterStatus===s?'rgba(255,255,255,0.1)':'transparent',color:'#fff',fontSize:11}}>{s}</button>)}
+      </div>
+      {filtered.length===0?<div className="card" style={{textAlign:'center',padding:40,color:'var(--muted)'}}>No goals yet.</div>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))',gap:16}}>
+        {filtered.map(g=>{
+          const doneItems=(g.items||[]).filter(i=>i.done).length;
+          const totalItems=(g.items||[]).length;
+          return<div key={g.id} className="card" style={{opacity:g.completed?0.7:1,border:g.completed?'1px solid rgba(0,200,150,0.2)':'1px solid var(--border)'}}>
+            <div style={{display:'flex',alignItems:'flex-start',gap:10,marginBottom:12}}>
+              <div style={{flex:1}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
+                  <span style={{fontSize:10,padding:'2px 7px',border:'1px solid var(--border2)',borderRadius:4,color:'var(--muted)'}}>{g.period}</span>
+                  {g.completed&&<span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(0,200,150,0.15)',color:'#00C896'}}>Completed</span>}
+                </div>
+                <div style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:16,lineHeight:1.3}}>{g.title}</div>
+                {g.targetDate&&<div style={{fontSize:11,color:'var(--muted)',marginTop:3}}>Target: {g.targetDate}</div>}
+              </div>
+              <div style={{display:'flex',gap:6,flexShrink:0}}>
+                <button className="btn-ghost" style={{padding:'4px 8px'}} onClick={()=>open(g)}><Icon n="edit" s={12}/></button>
+                <button className="btn-danger" style={{padding:'4px 8px'}} onClick={()=>del(g.id)}><Icon n="trash" s={12}/></button>
+              </div>
+            </div>
+            {g.description&&<div style={{fontSize:12,color:'var(--muted)',marginBottom:12,lineHeight:1.6}}>{g.description}</div>}
+            {g.metrics&&<div style={{marginBottom:12}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:4,textTransform:'uppercase',letterSpacing:'.05em'}}>Success Metrics</div><div style={{fontSize:12,lineHeight:1.5}}>{g.metrics}</div></div>}
+            <div style={{marginBottom:12}}>
+              <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{fontSize:11,color:'var(--muted)'}}>Progress</span><span style={{fontSize:11}}>{g.progress}%</span></div>
+              <ProgressBar pct={g.progress} color={g.completed?'#00C896':'rgba(255,255,255,0.6)'}/>
+            </div>
+            {totalItems>0&&<div style={{marginBottom:12}}>
+              <div style={{fontSize:10,color:'var(--muted)',marginBottom:8,textTransform:'uppercase',letterSpacing:'.05em'}}>Checklist ({doneItems}/{totalItems})</div>
+              {(g.items||[]).map(item=><label key={item.text} style={{display:'flex',alignItems:'center',gap:8,marginBottom:6,cursor:'pointer',textTransform:'none',fontSize:12,letterSpacing:'normal',color:item.done?'var(--muted)':'#fff',textDecoration:item.done?'line-through':'none'}}>
+                <input type="checkbox" checked={!!item.done} onChange={()=>toggleItem(g.id,item)} style={{width:'auto',padding:0,border:'none',background:'none',accentColor:'#00C896'}}/>
+                {item.text}
+              </label>)}
+            </div>}
+            <button onClick={()=>toggle(g.id)} style={{width:'100%',padding:'9px',background:g.completed?'rgba(255,255,255,0.06)':'rgba(0,200,150,0.12)',border:`1px solid ${g.completed?'var(--border2)':'rgba(0,200,150,0.3)'}`,color:g.completed?'var(--muted)':'#00C896',borderRadius:6,fontSize:12}}>
+              {g.completed?'Mark as Active':'Mark Complete'}
+            </button>
+          </div>;
+        })}
+      </div>}
+    </div>
+    <Panel open={panel} onClose={()=>setPanel(false)} title={form.id?'Edit Goal':'New Goal'} width={580}
+      footer={<><button className="btn-primary" onClick={save}>Save Goal</button><button className="btn-ghost" onClick={()=>setPanel(false)}>Cancel</button></>}>
+      <div className="field"><label>Title</label><input value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Goal title..."/></div>
+      <div className="grid-2">
+        <div className="field"><label>Period</label><select value={form.period} onChange={e=>set('period',e.target.value)}><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Annual</option></select></div>
+        <div className="field"><label>Target Date</label><input type="date" value={form.targetDate} onChange={e=>set('targetDate',e.target.value)}/></div>
+      </div>
+      <div className="field"><label>Description</label><textarea rows={3} value={form.description} onChange={e=>set('description',e.target.value)} placeholder="What do you want to achieve?"/></div>
+      <div className="field"><label>Success Metrics</label><textarea rows={2} value={form.metrics} onChange={e=>set('metrics',e.target.value)} placeholder="How will you measure success?"/></div>
+      <div className="field"><label>Progress (%)</label><input type="number" min="0" max="100" value={form.progress} onChange={e=>set('progress',e.target.value)}/></div>
+      <div className="field">
+        <label>Sub-Checklist Items</label>
+        <div style={{display:'flex',gap:8,marginBottom:8}}>
+          <input value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&newItem.trim()){set('items',[...form.items,{text:newItem.trim(),done:false}]);setNewItem('');}}} placeholder="Add item, press Enter..."/>
+          <button className="btn-ghost" style={{flexShrink:0}} onClick={()=>{if(newItem.trim()){set('items',[...form.items,{text:newItem.trim(),done:false}]);setNewItem('');}}}>Add</button>
+        </div>
+        {form.items.map((item,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:8,marginBottom:6,padding:'7px 10px',background:'rgba(255,255,255,0.04)',borderRadius:6}}>
+          <span style={{flex:1,fontSize:13}}>{item.text}</span>
+          <button onClick={()=>set('items',form.items.filter((_,j)=>j!==i))} style={{background:'none',color:'var(--muted)',padding:2}}><Icon n="close" s={12}/></button>
+        </div>)}
+      </div>
+    </Panel>
+  </>;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SYSTEM TAB — ADVANCED
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ── helpers ──
+const MODEL_CATEGORIES=['ICT','SMC','Price Action','Scalp','Swing','Custom'];
+const PRIORITY_COLORS={Critical:'#FF4757',High:'#FF9F43',Medium:'#FFC312',Low:'rgba(255,255,255,0.4)'};
+const PRIORITY_LEVELS=['Critical','High','Medium','Low'];
+const CHECK_CATEGORIES=['Entry','Exit','Risk','Confluence','Bias','Other'];
+
+// ── Model Panel (add / edit) ──────────────────────────────────────────────────
+const blankModel=()=>({id:uid(),name:'',category:'ICT',description:'',rules:'',timeframes:'',winRate:'',avgRR:'',notes:'',active:true});
+
+const ModelPanel=({open,onClose,initial,onSave})=>{
+  const [f,setF]=useState(blankModel());
+  useEffect(()=>{if(open)setF(initial?{...initial}:blankModel());},[open,initial]);
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  return <Panel open={open} onClose={onClose} title={initial?'Edit Model':'New Trading Model'} width={620}
+    footer={<><button className="btn-primary" onClick={()=>onSave(f)}>Save Model</button><button className="btn-ghost" onClick={onClose}>Cancel</button></>}>
+    <div className="grid-2">
+      <div className="field"><label>Model Name *</label><input value={f.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. ICT Midnight Open"/></div>
+      <div className="field"><label>Category</label><select value={f.category} onChange={e=>set('category',e.target.value)}>{MODEL_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></div>
+    </div>
+    <div className="field"><label>Description</label><textarea rows={2} value={f.description} onChange={e=>set('description',e.target.value)} placeholder="Brief description of this model..."/></div>
+    <div className="field"><label>Rules & Conditions</label><textarea rows={4} value={f.rules} onChange={e=>set('rules',e.target.value)} placeholder="Entry rules, exit rules, conditions required..."/></div>
+    <div className="field"><label>Timeframes</label><input value={f.timeframes} onChange={e=>set('timeframes',e.target.value)} placeholder="e.g. 1D bias → 1H entry → 5m execution"/></div>
+    <div className="grid-2">
+      <div className="field"><label>Target Win Rate (%)</label><input type="number" min="0" max="100" value={f.winRate} onChange={e=>set('winRate',e.target.value)} placeholder="e.g. 55"/></div>
+      <div className="field"><label>Target R:R</label><input type="number" step="0.1" value={f.avgRR} onChange={e=>set('avgRR',e.target.value)} placeholder="e.g. 2.5"/></div>
+    </div>
+    <div className="field"><label>Notes</label><textarea rows={2} value={f.notes} onChange={e=>set('notes',e.target.value)} placeholder="Additional notes, edge, market conditions..."/></div>
+    <div className="field">
+      <label style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer',textTransform:'none',fontSize:13,letterSpacing:'normal',color:'#fff',marginBottom:0}}>
+        <input type="checkbox" checked={f.active} onChange={e=>set('active',e.target.checked)} style={{width:'auto',padding:0,accentColor:'#00C896'}}/>
+        Active model (appears in trade log dropdown)
+      </label>
+    </div>
+  </Panel>;
+};
+
+// ── Models Section ────────────────────────────────────────────────────────────
+const ModelsSection=({models,setModels,trades})=>{
+  const [panelOpen,setPanelOpen]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const [search,setSearch]=useState('');
+  const [catFilter,setCatFilter]=useState('All');
+  const [expanded,setExpanded]=useState({});
+
+  const openAdd=()=>{setEditing(null);setPanelOpen(true);};
+  const openEdit=m=>{setEditing(m);setPanelOpen(true);};
+  const handleSave=f=>{
+    if(!f.name.trim())return;
+    if(editing){setModels(ms=>ms.map(m=>m.id===f.id?f:m));}
+    else{setModels(ms=>[...ms,f]);}
+    setPanelOpen(false);
+  };
+  const remove=id=>setModels(ms=>ms.filter(m=>m.id!==id));
+  const toggleActive=id=>setModels(ms=>ms.map(m=>m.id===id?{...m,active:!m.active}:m));
+
+  // stats per model from trades
+  const modelStats=useMemo(()=>{
+    const s={};
+    trades.forEach(t=>{
+      const k=t.model;if(!k)return;
+      if(!s[k])s[k]={wins:0,losses:0,pnl:0,count:0};
+      s[k].count++;s[k].pnl+=parseFloat(t.pnl)||0;
+      if(t.result==='Win')s[k].wins++;else if(t.result==='Loss')s[k].losses++;
+    });
+    return s;
+  },[trades]);
+
+  const filtered=(Array.isArray(models)?models:[]).filter(m=>{
+    const matchSearch=!search||m.name.toLowerCase().includes(search.toLowerCase())||m.description.toLowerCase().includes(search.toLowerCase());
+    const matchCat=catFilter==='All'||m.category===catFilter;
+    return matchSearch&&matchCat;
+  });
+
+  return <div className="card" style={{marginBottom:20}}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
+      <div>
+        <div style={{fontFamily:'var(--font-display)',fontSize:16,fontWeight:700}}>Trading Models</div>
+        <div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>{(Array.isArray(models)?models:[]).filter(m=>m.active).length} active · {(Array.isArray(models)?models:[]).length} total</div>
+      </div>
+      <button className="btn-primary" onClick={openAdd} style={{display:'flex',alignItems:'center',gap:6}}><Icon n="plus" s={13}/>Add Model</button>
+    </div>
+    {/* search + filter row */}
+    <div style={{display:'flex',gap:8,marginBottom:16,flexWrap:'wrap'}}>
+      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search models..." style={{flex:1,minWidth:160}}/>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+        {['All',...MODEL_CATEGORIES].map(c=><button key={c} onClick={()=>setCatFilter(c)} style={{padding:'5px 11px',borderRadius:5,border:'1px solid',borderColor:catFilter===c?'rgba(255,255,255,0.45)':'var(--border2)',background:catFilter===c?'rgba(255,255,255,0.1)':'transparent',color:'#fff',fontSize:11}}>{c}</button>)}
+      </div>
+    </div>
+    {filtered.length===0?<div style={{textAlign:'center',padding:'32px 0',color:'var(--muted)',fontSize:13}}>No models found. Add your first trading model.</div>
+    :<div style={{display:'grid',gap:10}}>
+      {filtered.map(m=>{
+        const st=modelStats[m.name]||{wins:0,losses:0,pnl:0,count:0};
+        const wr=st.count?((st.wins/st.count)*100).toFixed(0):null;
+        const isExp=expanded[m.id];
+        return <div key={m.id} style={{background:'rgba(255,255,255,0.04)',border:'1px solid var(--border)',borderRadius:8,overflow:'hidden'}}>
+          {/* header row */}
+          <div style={{display:'flex',alignItems:'center',gap:10,padding:'12px 14px'}}>
+            <button onClick={()=>setExpanded(e=>({...e,[m.id]:!e[m.id]}))} style={{background:'none',color:'var(--muted)',padding:2,flexShrink:0}}><Icon n={isExp?'chevron_up':'chevron_down'} s={13}/></button>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                <span style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:14}}>{m.name}</span>
+                <span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(255,255,255,0.08)',color:'var(--muted)',border:'1px solid var(--border2)'}}>{m.category}</span>
+                {!m.active&&<span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(255,71,87,0.12)',color:'#FF4757',border:'1px solid rgba(255,71,87,0.25)'}}>Inactive</span>}
+                {m.timeframes&&<span style={{fontSize:11,color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{m.timeframes}</span>}
+              </div>
+            </div>
+            {/* live stats mini */}
+            {st.count>0&&<div style={{display:'flex',gap:16,fontSize:11,flexShrink:0}}>
+              <div style={{textAlign:'center'}}><div style={{color:'var(--muted)',marginBottom:1}}>Trades</div><div style={{fontWeight:600}}>{st.count}</div></div>
+              <div style={{textAlign:'center'}}><div style={{color:'var(--muted)',marginBottom:1}}>Win%</div><div style={{fontWeight:600}}>{wr}%</div></div>
+              <div style={{textAlign:'center'}}><div style={{color:'var(--muted)',marginBottom:1}}>P&L</div><div style={{fontWeight:600}} className={pnlClass(st.pnl)}>${fmtPnl(st.pnl)}</div></div>
+            </div>}
+            <div style={{display:'flex',gap:6,flexShrink:0}}>
+              <button onClick={()=>toggleActive(m.id)} title={m.active?'Deactivate':'Activate'} style={{background:'none',border:'1px solid var(--border2)',color:m.active?'#00C896':'var(--muted)',borderRadius:5,width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n={m.active?'check':'close'} s={12}/></button>
+              <button onClick={()=>openEdit(m)} style={{background:'none',border:'1px solid var(--border2)',color:'rgba(255,255,255,0.6)',borderRadius:5,width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="edit" s={12}/></button>
+              <button onClick={()=>remove(m.id)} style={{background:'none',border:'1px solid rgba(255,71,87,0.3)',color:'#FF4757',borderRadius:5,width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="trash" s={12}/></button>
+            </div>
+          </div>
+          {/* expanded details */}
+          {isExp&&<div style={{padding:'0 14px 14px',borderTop:'1px solid var(--border)'}}>
+            {m.description&&<div style={{marginTop:12,marginBottom:10}}><div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:4}}>Description</div><div style={{fontSize:13,lineHeight:1.6}}>{m.description}</div></div>}
+            {m.rules&&<div style={{marginBottom:10}}><div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:4}}>Rules & Conditions</div><div style={{fontSize:13,lineHeight:1.7,whiteSpace:'pre-wrap'}}>{m.rules}</div></div>}
+            <div style={{display:'flex',gap:24,marginTop:10}}>
+              {m.winRate&&<div><div style={{fontSize:10,color:'var(--muted)',marginBottom:2}}>Target Win Rate</div><div style={{fontSize:14,fontWeight:600}}>{m.winRate}%</div></div>}
+              {m.avgRR&&<div><div style={{fontSize:10,color:'var(--muted)',marginBottom:2}}>Target R:R</div><div style={{fontSize:14,fontWeight:600}}>{m.avgRR}</div></div>}
+              {st.count>0&&<div><div style={{fontSize:10,color:'var(--muted)',marginBottom:2}}>Actual Win Rate</div><div style={{fontSize:14,fontWeight:600,color:'#00C896'}}>{wr}%</div></div>}
+              {st.count>0&&<div><div style={{fontSize:10,color:'var(--muted)',marginBottom:2}}>Actual P&L</div><div style={{fontSize:14,fontWeight:600}} className={pnlClass(st.pnl)}>${fmtPnl(st.pnl)}</div></div>}
+            </div>
+            {m.notes&&<div style={{marginTop:10,padding:'10px 12px',background:'rgba(255,255,255,0.03)',borderRadius:6,border:'1px solid var(--border)'}}><div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:4}}>Notes</div><div style={{fontSize:12,lineHeight:1.6,color:'rgba(255,255,255,0.7)'}}>{m.notes}</div></div>}
+          </div>}
+        </div>;
+      })}
+    </div>}
+    <ModelPanel open={panelOpen} onClose={()=>setPanelOpen(false)} initial={editing} onSave={handleSave}/>
+  </div>;
+};
+
+// ── Checklist Item Panel ──────────────────────────────────────────────────────
+const blankCheckItem=(type)=>({id:uid(),text:'',category:type==='risk'?'Risk':'Entry',priority:'High',notes:'',mandatory:false,active:true});
+
+const CheckItemPanel=({open,onClose,initial,onSave,type})=>{
+  const cats=type==='risk'?CHECK_CATEGORIES:CHECK_CATEGORIES;
+  const [f,setF]=useState(blankCheckItem(type));
+  useEffect(()=>{if(open)setF(initial?{...initial}:blankCheckItem(type));},[open,initial,type]);
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  return <Panel open={open} onClose={onClose} title={initial?'Edit Item':'New Checklist Item'} width={560}
+    footer={<><button className="btn-primary" onClick={()=>onSave(f)}>Save Item</button><button className="btn-ghost" onClick={onClose}>Cancel</button></>}>
+    <div className="field"><label>Item Text *</label><input value={f.text} onChange={e=>set('text',e.target.value)} placeholder="e.g. HTF bias confirmed before entry"/></div>
+    <div className="grid-2">
+      <div className="field"><label>Category</label><select value={f.category} onChange={e=>set('category',e.target.value)}>{cats.map(c=><option key={c}>{c}</option>)}</select></div>
+      <div className="field"><label>Priority</label><select value={f.priority} onChange={e=>set('priority',e.target.value)}>{PRIORITY_LEVELS.map(p=><option key={p}>{p}</option>)}</select></div>
+    </div>
+    <div className="field"><label>Notes / Detail</label><textarea rows={3} value={f.notes} onChange={e=>set('notes',e.target.value)} placeholder="Additional context, why this matters..."/></div>
+    <div style={{display:'flex',gap:20}}>
+      <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',textTransform:'none',fontSize:13,letterSpacing:'normal',color:'#fff',marginBottom:0}}>
+        <input type="checkbox" checked={f.mandatory} onChange={e=>set('mandatory',e.target.checked)} style={{width:'auto',padding:0,accentColor:'#FF4757'}}/>
+        Mandatory (must check)
+      </label>
+      <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',textTransform:'none',fontSize:13,letterSpacing:'normal',color:'#fff',marginBottom:0}}>
+        <input type="checkbox" checked={f.active} onChange={e=>set('active',e.target.checked)} style={{width:'auto',padding:0,accentColor:'#00C896'}}/>
+        Active
+      </label>
+    </div>
+  </Panel>;
+};
+
+// ── Advanced Checklist Section ────────────────────────────────────────────────
+const AdvancedChecklist=({title,subtitle,type,items,setItems})=>{
+  const [panelOpen,setPanelOpen]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const [search,setSearch]=useState('');
+  const [catFilter,setCatFilter]=useState('All');
+  const [priFilter,setPriFilter]=useState('All');
+  const [showInactive,setShowInactive]=useState(false);
+
+  const openAdd=()=>{setEditing(null);setPanelOpen(true);};
+  const openEdit=item=>{setEditing(item);setPanelOpen(true);};
+  const handleSave=f=>{
+    if(!f.text.trim())return;
+    if(editing){setItems(its=>its.map(i=>i.id===f.id?f:i));}
+    else{setItems(its=>[...its,f]);}
+    setPanelOpen(false);
+  };
+  const remove=id=>setItems(its=>its.filter(i=>i.id!==id));
+  const toggleActive=id=>setItems(its=>its.map(i=>i.id===id?{...i,active:!i.active}:i));
+  const moveUp=id=>{
+    setItems(its=>{const idx=its.findIndex(i=>i.id===id);if(idx<=0)return its;const n=[...its];[n[idx-1],n[idx]]=[n[idx],n[idx-1]];return n;});
+  };
+  const moveDown=id=>{
+    setItems(its=>{const idx=its.findIndex(i=>i.id===id);if(idx<0||idx>=its.length-1)return its;const n=[...its];[n[idx],n[idx+1]]=[n[idx+1],n[idx]];return n;});
+  };
+
+  const safeItems=Array.isArray(items)?items:[];
+  const filtered=safeItems.filter(i=>{
+    if(!showInactive&&!i.active)return false;
+    const ms=!search||i.text.toLowerCase().includes(search.toLowerCase())||(i.notes&&i.notes.toLowerCase().includes(search.toLowerCase()));
+    const mc=catFilter==='All'||i.category===catFilter;
+    const mp=priFilter==='All'||i.priority===priFilter;
+    return ms&&mc&&mp;
+  });
+
+  const byCategory=useMemo(()=>{
+    const g={};
+    filtered.forEach(i=>{const c=i.category||'Other';if(!g[c])g[c]=[];g[c].push(i);});
+    return g;
+  },[filtered]);
+
+  const cats=Object.keys(byCategory);
+  const activeCount=safeItems.filter(i=>i.active).length;
+  const mandatoryCount=safeItems.filter(i=>i.mandatory&&i.active).length;
+
+  return <div className="card" style={{marginBottom:20}}>
+    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:16}}>
+      <div>
+        <div style={{fontFamily:'var(--font-display)',fontSize:16,fontWeight:700}}>{title}</div>
+        <div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>{subtitle} · {activeCount} active · {mandatoryCount} mandatory</div>
+      </div>
+      <button className="btn-primary" onClick={openAdd} style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}><Icon n="plus" s={13}/>Add Item</button>
+    </div>
+
+    {/* filters */}
+    <div style={{display:'flex',gap:8,marginBottom:12,flexWrap:'wrap',alignItems:'center'}}>
+      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search items..." style={{width:180}}/>
+      <select value={catFilter} onChange={e=>setCatFilter(e.target.value)} style={{width:120}}>
+        <option value="All">All Categories</option>
+        {CHECK_CATEGORIES.map(c=><option key={c}>{c}</option>)}
+      </select>
+      <select value={priFilter} onChange={e=>setPriFilter(e.target.value)} style={{width:110}}>
+        <option value="All">All Priority</option>
+        {PRIORITY_LEVELS.map(p=><option key={p}>{p}</option>)}
+      </select>
+      <label style={{display:'flex',alignItems:'center',gap:6,cursor:'pointer',textTransform:'none',fontSize:12,letterSpacing:'normal',color:'var(--muted)',marginBottom:0,marginLeft:'auto'}}>
+        <input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)} style={{width:'auto',padding:0,accentColor:'#fff'}}/>
+        Show inactive
+      </label>
+    </div>
+
+    {filtered.length===0?<div style={{textAlign:'center',padding:'28px 0',color:'var(--muted)',fontSize:13}}>No items match your filters.</div>
+    :<div>
+      {cats.map(cat=><div key={cat} style={{marginBottom:16}}>
+        <div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.1em',marginBottom:8,display:'flex',alignItems:'center',gap:8}}>
+          <span>{cat}</span><div style={{flex:1,height:1,background:'var(--border)'}}/>
+          <span style={{fontSize:10}}>{byCategory[cat].length}</span>
+        </div>
+        {byCategory[cat].map((item,idx,arr)=>{
+          const pColor=PRIORITY_COLORS[item.priority]||'rgba(255,255,255,0.3)';
+          return <div key={item.id} style={{display:'flex',alignItems:'flex-start',gap:8,padding:'10px 12px',background:item.active?'rgba(255,255,255,0.04)':'rgba(255,255,255,0.01)',borderRadius:7,marginBottom:6,border:`1px solid ${item.active?'var(--border)':'rgba(255,255,255,0.04)'}`,opacity:item.active?1:0.5}}>
+            {/* priority stripe */}
+            <div style={{width:3,borderRadius:2,background:pColor,alignSelf:'stretch',flexShrink:0,minHeight:20}}/>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:item.notes?4:0}}>
+                <span style={{fontSize:13,fontWeight:item.mandatory?600:400,flex:1}}>{item.text}</span>
+                {item.mandatory&&<span style={{fontSize:9,padding:'1px 6px',borderRadius:3,background:'rgba(255,71,87,0.15)',color:'#FF4757',border:'1px solid rgba(255,71,87,0.2)',flexShrink:0}}>MUST</span>}
+                <span style={{fontSize:9,padding:'1px 6px',borderRadius:3,background:'rgba(255,255,255,0.07)',color:pColor,border:`1px solid ${pColor}33`,flexShrink:0}}>{item.priority}</span>
+              </div>
+              {item.notes&&<div style={{fontSize:11,color:'var(--muted)',lineHeight:1.5,marginTop:2}}>{item.notes}</div>}
+            </div>
+            <div style={{display:'flex',gap:4,flexShrink:0,alignItems:'center'}}>
+              <button onClick={()=>moveUp(item.id)} disabled={idx===0} style={{background:'none',border:'1px solid var(--border)',color:idx===0?'rgba(255,255,255,0.15)':'var(--muted)',borderRadius:4,width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="chevron_up" s={11}/></button>
+              <button onClick={()=>moveDown(item.id)} disabled={idx===arr.length-1} style={{background:'none',border:'1px solid var(--border)',color:idx===arr.length-1?'rgba(255,255,255,0.15)':'var(--muted)',borderRadius:4,width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="chevron_down" s={11}/></button>
+              <button onClick={()=>toggleActive(item.id)} title={item.active?'Deactivate':'Activate'} style={{background:'none',border:'1px solid var(--border)',color:item.active?'#00C896':'var(--muted)',borderRadius:4,width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n={item.active?'check':'close'} s={11}/></button>
+              <button onClick={()=>openEdit(item)} style={{background:'none',border:'1px solid var(--border)',color:'rgba(255,255,255,0.5)',borderRadius:4,width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="edit" s={11}/></button>
+              <button onClick={()=>remove(item.id)} style={{background:'none',border:'1px solid rgba(255,71,87,0.25)',color:'#FF4757',borderRadius:4,width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon n="trash" s={11}/></button>
+            </div>
+          </div>;
+        })}
+      </div>)}
+    </div>}
+
+    {/* priority legend */}
+    <div style={{display:'flex',gap:16,marginTop:8,paddingTop:12,borderTop:'1px solid var(--border)'}}>
+      {PRIORITY_LEVELS.map(p=><div key={p} style={{display:'flex',alignItems:'center',gap:5}}><div style={{width:8,height:8,borderRadius:2,background:PRIORITY_COLORS[p]}}/><span style={{fontSize:10,color:'var(--muted)'}}>{p}</span></div>)}
+      <span style={{fontSize:10,color:'var(--muted)',marginLeft:'auto'}}>↑↓ to reorder</span>
+    </div>
+
+    <CheckItemPanel open={panelOpen} onClose={()=>setPanelOpen(false)} initial={editing} onSave={handleSave} type={type}/>
+  </div>;
+};
+
+// ── Main SystemTab ────────────────────────────────────────────────────────────
+const SystemTab=({system,setSystem,allData})=>{
+  // migrate old string-array format to object format on first load
+  useEffect(()=>{
+    setSystem(s=>{
+      let changed=false;
+      let models=s.models||[];
+      let risk=s.riskCriteria||[];
+      let trade=s.tradeCriteria||[];
+      if(models.length&&typeof models[0]==='string'){
+        models=models.map(name=>({...blankModel(),name,id:uid()}));changed=true;
+      }
+      if(risk.length&&typeof risk[0]==='string'){
+        risk=risk.map(text=>({...blankCheckItem('risk'),text,id:uid()}));changed=true;
+      }
+      if(trade.length&&typeof trade[0]==='string'){
+        trade=trade.map(text=>({...blankCheckItem('trade'),text,id:uid()}));changed=true;
+      }
+      return changed?{...s,models,riskCriteria:risk,tradeCriteria:trade}:s;
+    });
+  },[]);
+
+  const exportData=()=>{
+    const payload={trades:allData.trades,plans:allData.plans,reflections:allData.reflections,study:allData.study,goals:allData.goals,system};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`alanpo3-backup-${today()}.json`;a.click();
+  };
+  const importData=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{try{
+      const d=JSON.parse(ev.target.result);
+      if(d.trades)allData.setTrades(d.trades);
+      if(d.plans)allData.setPlans(d.plans);
+      if(d.reflections)allData.setReflections(d.reflections);
+      if(d.study)allData.setStudy(d.study);
+      if(d.goals)allData.setGoals(d.goals);
+      if(d.system)setSystem(d.system);
+      alert('Import successful!');
+    }catch{alert('Invalid JSON file — import failed.');}};
+    r.readAsText(f);e.target.value='';
+  };
+
+  // derive string arrays for compatibility with journal dropdowns/checklists
+  const activeModelNames=useMemo(()=>
+    (Array.isArray(system.models)?system.models:[]).filter(m=>m.active&&m.name).map(m=>m.name)
+  ,[system.models]);
+  const activeRiskItems=useMemo(()=>
+    (Array.isArray(system.riskCriteria)?system.riskCriteria:[]).filter(i=>i.active&&i.text).map(i=>i.text)
+  ,[system.riskCriteria]);
+  const activeTradeItems=useMemo(()=>
+    (Array.isArray(system.tradeCriteria)?system.tradeCriteria:[]).filter(i=>i.active&&i.text).map(i=>i.text)
+  ,[system.tradeCriteria]);
+
+  return <div style={{padding:'28px 32px',overflowY:'auto',height:'100%'}}>
+    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:28}}>
+      <div>
+        <h1 style={{fontFamily:'var(--font-display)',fontSize:26,fontWeight:800}}>System</h1>
+        <div style={{fontSize:12,color:'var(--muted)',marginTop:3}}>Manage your trading models, rules, and checklists</div>
+      </div>
+    </div>
+
+    <ModelsSection
+      models={system.models||[]}
+      setModels={ms=>setSystem(s=>({...s,models:ms}))}
+      trades={allData.trades||[]}
+    />
+
+    <AdvancedChecklist
+      title="Risk Management Checklist"
+      subtitle="Pre-trade risk controls"
+      type="risk"
+      items={system.riskCriteria||[]}
+      setItems={its=>setSystem(s=>({...s,riskCriteria:its}))}
+    />
+
+    <AdvancedChecklist
+      title="Trade Checklist"
+      subtitle="Entry confirmation criteria"
+      type="trade"
+      items={system.tradeCriteria||[]}
+      setItems={its=>setSystem(s=>({...s,tradeCriteria:its}))}
+    />
+
+    <div className="card">
+      <div style={{fontFamily:'var(--font-display)',fontSize:16,fontWeight:700,marginBottom:4}}>Data Management</div>
+      <div style={{fontSize:12,color:'var(--muted)',marginBottom:16,lineHeight:1.6}}>⚠️ All data is stored in your browser's localStorage. Export regularly to prevent data loss. Clearing browser data will erase everything.</div>
+      <div style={{display:'flex',gap:10}}>
+        <button className="btn-primary" onClick={exportData}><span style={{display:'flex',alignItems:'center',gap:6}}><Icon n="download" s={14}/>Export JSON Backup</span></button>
+        <label style={{cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(255,255,255,0.08)',color:'#fff',padding:'9px 18px',borderRadius:6,border:'1px solid var(--border2)',fontSize:13,fontWeight:500,textTransform:'none',letterSpacing:'normal',marginBottom:0}}>
+          <Icon n="upload" s={14}/>Import JSON
+          <input type="file" accept=".json" onChange={importData} style={{display:'none'}}/>
+        </label>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── SIDEBAR ─────────────────────────────────────────────────────────────────
+const TABS=[
+  {id:'dashboard',label:'Dashboard',icon:'dashboard'},
+  {id:'plan',label:'Pre-Market',icon:'plan'},
+  {id:'journal',label:'Journal',icon:'journal'},
+  {id:'reflections',label:'Reflections',icon:'reflect'},
+  {id:'study',label:'Study',icon:'study'},
+  {id:'goals',label:'Goals',icon:'goals'},
+  {id:'system',label:'System',icon:'system'},
+];
+const Sidebar=({active,setActive,collapsed,setCollapsed})=><div style={{width:collapsed?'var(--sidebar-col)':'var(--sidebar)',flexShrink:0,background:'#111',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',transition:'width .25s',overflow:'hidden'}}>
+  <div style={{padding:'20px 0 8px',display:'flex',alignItems:'center',justifyContent:collapsed?'center':'space-between',paddingLeft:collapsed?0:16,paddingRight:collapsed?0:8}}>
+    {!collapsed&&<span style={{fontFamily:'var(--font-display)',fontWeight:800,fontSize:14,letterSpacing:'.02em',whiteSpace:'nowrap'}}>Alan Po3</span>}
+    <button onClick={()=>setCollapsed(!collapsed)} style={{background:'rgba(255,255,255,0.07)',border:'1px solid var(--border)',color:'rgba(255,255,255,0.5)',width:30,height:30,borderRadius:6,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon n={collapsed?'chevron_right':'chevron_left'} s={14}/></button>
+  </div>
+  <nav style={{flex:1,padding:'8px 0'}}>
+    {TABS.map(t=><button key={t.id} onClick={()=>setActive(t.id)} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:collapsed?'12px 0':'11px 16px',justifyContent:collapsed?'center':'flex-start',background:active===t.id?'rgba(255,255,255,0.09)':'transparent',color:active===t.id?'#fff':'rgba(255,255,255,0.45)',border:'none',borderRadius:0,fontSize:13,fontWeight:active===t.id?600:400,borderLeft:active===t.id?'2px solid rgba(255,255,255,0.7)':'2px solid transparent',transition:'all .15s'}}>
+      <Icon n={t.icon} s={16}/>{!collapsed&&<span style={{whiteSpace:'nowrap'}}>{t.label}</span>}
+    </button>)}
+  </nav>
+  {!collapsed&&<div style={{padding:'12px 16px',borderTop:'1px solid var(--border)',fontSize:10,color:'var(--subtle)',lineHeight:1.5}}>Alan Po3<br/>Trading Journal</div>}
+</div>;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// APP
+// ═══════════════════════════════════════════════════════════════════════════════
+const App=()=>{
+  const [tab,setTab]=useState('dashboard');
+  const [collapsed,setCollapsed]=useState(false);
+  const [trades,setTrades]=useState(()=>ls.get('ap3_trades'));
+  const [plans,setPlans]=useState(()=>ls.get('ap3_plans'));
+  const [reflections,setReflections]=useState(()=>ls.get('ap3_reflections'));
+  const [study,setStudy]=useState(()=>ls.get('ap3_study'));
+  const [goals,setGoals]=useState(()=>ls.get('ap3_goals'));
+  const [system,setSystem]=useState(()=>ls.get('ap3_system',{models:[],riskCriteria:[],tradeCriteria:[]}));
+  const [accountName,setAccountName]=useState(()=>ls.get('ap3_acct','IBKR Live'));
+
+  useEffect(()=>ls.set('ap3_trades',trades),[trades]);
+  useEffect(()=>ls.set('ap3_plans',plans),[plans]);
+  useEffect(()=>ls.set('ap3_reflections',reflections),[reflections]);
+  useEffect(()=>ls.set('ap3_study',study),[study]);
+  useEffect(()=>ls.set('ap3_goals',goals),[goals]);
+  useEffect(()=>ls.set('ap3_system',system),[system]);
+  useEffect(()=>ls.set('ap3_acct',accountName),[accountName]);
+
+  const allData={trades,plans,reflections,study,goals,system,setTrades,setPlans,setReflections,setStudy,setGoals};
+
+  return <div style={{display:'flex',height:'100vh',overflow:'hidden'}}>
+    <Sidebar active={tab} setActive={setTab} collapsed={collapsed} setCollapsed={setCollapsed}/>
+    <div style={{flex:1,overflow:'hidden',position:'relative'}}>
+      {tab==='dashboard'&&<Dashboard trades={trades} accountName={accountName} setAccountName={setAccountName}/>}
+      {tab==='plan'&&<PreMarketPlan plans={plans} setPlans={setPlans}/>}
+      {tab==='journal'&&<TradingJournal trades={trades} setTrades={setTrades} plans={plans} system={system}/>}
+      {tab==='reflections'&&<Reflections reflections={reflections} setReflections={setReflections}/>}
+      {tab==='study'&&<Study entries={study} setEntries={setStudy}/>}
+      {tab==='goals'&&<Goals goals={goals} setGoals={setGoals}/>}
+      {tab==='system'&&<SystemTab system={system} setSystem={setSystem} allData={allData}/>}
+    </div>
+  </div>;
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
